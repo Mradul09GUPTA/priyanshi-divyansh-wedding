@@ -12,44 +12,52 @@ export const weddingEvents: WeddingEvent[] = [
     id: 'carnival',
     name: 'Carnival',
     date: '2026-12-29',
+    startTime: '10:00',
     description:
       'Let the celebrations begin! A day filled with colours, games, fun and unforgettable memories.',
     timeLabel: '10:00 AM',
     image: img('event-carnival.webp'),
-    imageAlt: 'Romantic garden carnival with a glowing Ferris wheel, festive stalls, flowers and warm fairy lights',
+    imageAlt:
+      'Romantic garden carnival with a glowing Ferris wheel, festive stalls, flowers and warm fairy lights',
     imagePosition: 'center',
   },
   {
     id: 'sangeet',
     name: 'Sagai + Sangeet',
     date: '2026-12-29',
+    startTime: '18:00',
     description:
       "Music, dance and celebration. Let's dance our hearts out and celebrate together.",
     timeLabel: '6:00 PM',
     image: img('event-sangeet.webp'),
-    imageAlt: 'Elegant outdoor Sangeet stage with mauve drapes, floral arches, lanterns and musical instruments',
+    imageAlt:
+      'Elegant outdoor Sangeet stage with mauve drapes, floral arches, lanterns and musical instruments',
     imagePosition: 'center',
   },
   {
     id: 'phere',
     name: 'Phere',
     date: '2026-12-30',
+    startTime: '13:00',
     description:
       'Seven sacred vows, endless promises and the beginning of a lifetime together.',
     timeLabel: '1:00 PM',
     image: img('event-phere.webp'),
-    imageAlt: 'Ivory floral wedding mandap with sacred fire, flower garlands and golden lights',
+    imageAlt:
+      'Ivory floral wedding mandap with sacred fire, flower garlands and golden lights',
     imagePosition: 'center',
   },
   {
     id: 'reception',
     name: 'Reception',
     date: '2026-12-30',
+    startTime: '19:00',
     description:
       'An evening of elegance, happiness, delicious food and beautiful memories.',
     timeLabel: '7:00 PM onwards',
     image: img('event-reception.webp'),
-    imageAlt: 'Romantic reception venue with floral arch, chandeliers, candlelight and elegant banquet tables',
+    imageAlt:
+      'Romantic reception venue with floral arch, chandeliers, candlelight and elegant banquet tables',
     imagePosition: 'center',
   },
 ]
@@ -100,7 +108,6 @@ export const galleryPhotos: GalleryPhoto[] = [
     alt: 'Priyanshi and Divyansh posing in front of a large silver sculpture',
     aspect: '3 / 4',
   },
- 
   {
     id: 'couple-cafe',
     category: 'Couple',

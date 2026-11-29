@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { CornerFloral, GoldDivider, Mandala } from './Ornaments'
 import { weddingConfig } from '../data/weddingConfig'
 
-const img = (file: string) => `${import.meta.env.BASE_URL}images/${file}`
+
 
 export default function HeroSection({ revealed }: { revealed: boolean }) {
   /** Staggered entrance that starts once the envelope has opened. */
