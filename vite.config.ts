@@ -3,6 +3,6 @@ import { defineConfig } from 'vite'
 
 // Relative base so the built site works from any folder or host.
 export default defineConfig({
-  base: './',
   plugins: [react()],
+  base: '/priyanshi-divyansh-wedding/',
 })
