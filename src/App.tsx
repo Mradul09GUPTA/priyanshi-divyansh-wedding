@@ -1,5 +1,7 @@
+
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
+
 import PageLoader from './components/PageLoader'
 import EnvelopeOpening from './components/EnvelopeOpening'
 import Petals from './components/Petals'
@@ -11,31 +13,42 @@ import Countdown from './components/Countdown'
 import EventSection from './components/EventSection'
 import VenueSection from './components/VenueSection'
 import PhotoGallery from './components/PhotoGallery'
-import WhatsAppShare from './components/WhatsAppShare'
 import Footer from './components/Footer'
+
+import { useBackgroundMusic } from './hooks/useBackgroundMusic'
+import { weddingConfig } from './data/weddingConfig'
 
 type Stage = 'loading' | 'envelope' | 'open'
 
 export default function App() {
   const [stage, setStage] = useState<Stage>('loading')
 
-  // Short branded loader (waits for web fonts, capped so it never hangs).
+  // Music remains mounted throughout the invitation.
+  const { playing, toggle, start, unavailable } =
+    useBackgroundMusic(weddingConfig.musicSrc)
+
   useEffect(() => {
     const minimum = new Promise((r) => window.setTimeout(r, 1900))
+
     const fonts = Promise.race([
       document.fonts?.ready ?? Promise.resolve(),
       new Promise((r) => window.setTimeout(r, 3500)),
     ])
+
     let cancelled = false
-    void Promise.all([minimum, fonts]).then(() => !cancelled && setStage('envelope'))
+
+    void Promise.all([minimum, fonts]).then(
+      () => !cancelled && setStage('envelope'),
+    )
+
     return () => {
       cancelled = true
     }
   }, [])
 
-  // Keep the page still while the loader and envelope are showing.
   useEffect(() => {
     document.body.style.overflow = stage === 'open' ? '' : 'hidden'
+
     return () => {
       document.body.style.overflow = ''
     }
@@ -46,21 +59,37 @@ export default function App() {
     setStage('open')
   }, [])
 
+  const handleStartMusic = useCallback(() => {
+    void start()
+  }, [start])
+
   const isOpen = stage === 'open'
 
   return (
-    // reducedMotion="user" turns off transform animations for visitors who prefer less motion.
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>{stage === 'loading' && <PageLoader key="loader" />}</AnimatePresence>
       <AnimatePresence>
-        {stage === 'envelope' && <EnvelopeOpening key="envelope" onOpened={handleOpened} />}
+        {stage === 'loading' && <PageLoader key="loader" />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {stage === 'envelope' && (
+          <EnvelopeOpening
+            key="envelope"
+            onOpened={handleOpened}
+            onStartMusic={handleStartMusic}
+          />
+        )}
       </AnimatePresence>
 
       {isOpen && (
         <>
           <Petals />
           <Navbar />
-          <MusicPlayer />
+          <MusicPlayer
+            playing={playing}
+            toggle={toggle}
+            unavailable={unavailable}
+          />
         </>
       )}
 
@@ -71,8 +100,8 @@ export default function App() {
         <EventSection />
         <VenueSection />
         <PhotoGallery />
-        <WhatsAppShare />
       </main>
+
       <Footer />
     </MotionConfig>
   )

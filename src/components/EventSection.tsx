@@ -19,7 +19,7 @@ export default function EventSection() {
         </h2>
         <GoldDivider className="mx-auto my-5 h-8 w-52" />
         <p className="font-serif text-xl italic text-brown">
-          Timings will be shared soon. Add each celebration to your calendar to save the date.
+          Add each celebration to your calendar to save the date.
         </p>
       </motion.div>
 

@@ -1,14 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 
-/**
- * Background music that never autoplays: nothing starts until `toggle()` is
- * called from a user action (the play button).
- *
- * - If `src` is provided, that audio file is looped.
- * - Otherwise a soft instrumental (tanpura-style drone + a slow pluck melody
- *   in a gentle pentatonic raag scale) is synthesised in the browser with the
- *   Web Audio API, so no audio file or licence is needed.
- */
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface Engine {
   start: () => Promise<void>
@@ -23,6 +14,7 @@ function createFileEngine(src: string): Engine {
   audio.loop = true
   audio.volume = 0.5
   audio.preload = 'none'
+
   return {
     start: () => audio.play(),
     stop: () => audio.pause(),
@@ -35,7 +27,9 @@ function createFileEngine(src: string): Engine {
 
 function createSynthEngine(): Engine | null {
   const Ctor: AudioCtor | undefined =
-    window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext
+
   if (!Ctor) return null
 
   const ctx = new Ctor()
@@ -43,13 +37,15 @@ function createSynthEngine(): Engine | null {
   master.gain.value = 0
   master.connect(ctx.destination)
 
-  // Soft echo for a spacious sound.
   const delay = ctx.createDelay(1)
   delay.delayTime.value = 0.42
+
   const feedback = ctx.createGain()
   feedback.gain.value = 0.38
+
   const wet = ctx.createGain()
   wet.gain.value = 0.4
+
   delay.connect(feedback)
   feedback.connect(delay)
   delay.connect(wet)
@@ -60,22 +56,24 @@ function createSynthEngine(): Engine | null {
   bus.connect(master)
   bus.connect(delay)
 
-  // Drone on Sa (C3) and Pa (G3).
   const droneNodes = [130.81, 196.0, 261.63].map((freq, i) => {
     const osc = ctx.createOscillator()
     osc.type = 'sine'
     osc.frequency.value = freq
+
     const g = ctx.createGain()
     g.gain.value = i === 2 ? 0.012 : 0.03
+
     osc.connect(g)
     g.connect(bus)
     osc.start()
+
     return osc
   })
 
-  // Gentle melody (semitones from Sa = C4), Bhoopali-like: S R G P D.
   const SA = 261.63
   const beat = 0.85
+
   const phrase: Array<[number | null, number]> = [
     [4, 1], [2, 1], [0, 1], [2, 1], [4, 2], [7, 1], [4, 1],
     [9, 2], [7, 2], [4, 1], [7, 1], [4, 1], [2, 1], [0, 3], [null, 1],
@@ -91,11 +89,17 @@ function createSynthEngine(): Engine | null {
     const osc = ctx.createOscillator()
     osc.type = 'triangle'
     osc.frequency.value = SA * Math.pow(2, semitone / 12)
+
     const env = ctx.createGain()
     const peak = 0.11
+
     env.gain.setValueAtTime(0.0001, when)
     env.gain.exponentialRampToValueAtTime(peak, when + 0.03)
-    env.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(1.4, length * beat * 1.4))
+    env.gain.exponentialRampToValueAtTime(
+      0.0001,
+      when + Math.max(1.4, length * beat * 1.4),
+    )
+
     osc.connect(env)
     env.connect(bus)
     osc.start(when)
@@ -105,7 +109,11 @@ function createSynthEngine(): Engine | null {
   const schedule = () => {
     while (nextTime < ctx.currentTime + 1.2) {
       const [note, beats] = phrase[index % phrase.length]
-      if (note !== null) pluck(note, nextTime, beats)
+
+      if (note !== null) {
+        pluck(note, nextTime, beats)
+      }
+
       nextTime += beats * beat
       index += 1
     }
@@ -114,34 +122,43 @@ function createSynthEngine(): Engine | null {
   return {
     start: async () => {
       await ctx.resume()
+
       const now = ctx.currentTime
       master.gain.cancelScheduledValues(now)
       master.gain.setValueAtTime(master.gain.value, now)
       master.gain.linearRampToValueAtTime(0.7, now + 1.5)
+
       nextTime = Math.max(nextTime, now + 0.1)
       schedule()
+
       window.clearInterval(timer)
       timer = window.setInterval(schedule, 300)
     },
+
     stop: () => {
       window.clearInterval(timer)
+
       const now = ctx.currentTime
       master.gain.cancelScheduledValues(now)
       master.gain.setValueAtTime(master.gain.value, now)
       master.gain.linearRampToValueAtTime(0, now + 0.4)
+
       window.setTimeout(() => {
         void ctx.suspend()
       }, 450)
     },
+
     dispose: () => {
       window.clearInterval(timer)
+
       droneNodes.forEach((o) => {
         try {
           o.stop()
         } catch {
-          /* already stopped */
+          // Already stopped.
         }
       })
+
       void ctx.close()
     },
   }
@@ -159,27 +176,39 @@ export function useBackgroundMusic(src: string) {
     }
   }, [])
 
-  const toggle = useCallback(async () => {
+  const start = useCallback(async () => {
+    if (playing) return
+
     try {
-      if (playing) {
-        engineRef.current?.stop()
-        setPlaying(false)
-        return
-      }
       if (!engineRef.current) {
-        engineRef.current = src ? createFileEngine(src) : createSynthEngine()
+        engineRef.current = src
+          ? createFileEngine(src)
+          : createSynthEngine()
       }
+
       if (!engineRef.current) {
         setUnavailable(true)
         return
       }
+
       await engineRef.current.start()
       setPlaying(true)
+      setUnavailable(false)
     } catch {
       setUnavailable(true)
       setPlaying(false)
     }
   }, [playing, src])
 
-  return { playing, toggle, unavailable }
+  const toggle = useCallback(async () => {
+    if (playing) {
+      engineRef.current?.stop()
+      setPlaying(false)
+      return
+    }
+
+    await start()
+  }, [playing, start])
+
+  return { playing, toggle, start, unavailable }
 }
